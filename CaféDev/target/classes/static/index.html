@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Café Dev</title>
+
+<style>
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+
+body {
+  font-family: 'Segoe UI', sans-serif;
+  display: flex;
+  height: 100vh;
+  background: #f5f5f5;
+}
+.sidebar {
+  width: 240px;
+  background: #4e342e;
+  color: #fff;
+  padding: 25px 15px;
+}
+
+.sidebar h2 {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.sidebar button {
+  background: transparent;
+  border: none;
+  color: #fff;
+  padding: 12px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+}
+
+.sidebar button:hover {
+  background: rgba(255,255,255,0.1);
+}
+.main {
+  flex: 1;
+  padding: 30px;
+}
+
+.section {
+  background: white;
+  border-radius: 12px;
+  padding: 25px;
+  margin-bottom: 20px;
+  max-width: 900px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+input {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+}
+
+.action-btn {
+  background: #6d4c41;
+  color: white;
+  border: none;
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.action-btn:hover {
+  background: #5d4037;
+}
+
+ul {
+  margin-top: 15px;
+}
+
+li {
+  background: #fafafa;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  border-left: 4px solid #6d4c41;
+}
+
+.actions {
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+}
+
+.btn-small {
+  padding: 6px 10px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.btn-delete {
+  background: #c62828;
+  color: white;
+}
+
+.btn-delete:hover {
+  background: #b71c1c;
+}
+
+.btn-edit {
+  background: #1565c0;
+  color: white;
+}
+
+.btn-edit:hover {
+  background: #0d47a1;
+}
+
+.erro {
+  color: #c62828;
+  font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+  <h2>Café Dev</h2>
+  <button onclick="mostrarSecao('clientes')">Clientes</button>
+  <button onclick="mostrarSecao('pedidos')">Pedidos</button>
+</div>
+
+<div class="main">
+
+  <!-- CLIENTES -->
+  <div id="clientes" class="section">
+    <h2>Clientes</h2>
+
+    <input type="text" id="nomeCliente" placeholder="Nome">
+    <input type="email" id="emailCliente" placeholder="Email">
+
+    <button class="action-btn" onclick="cadastrarCliente()">Cadastrar</button>
+    <button class="action-btn" onclick="atualizarCliente()">Atualizar</button>
+
+    <p class="erro" id="erroCliente"></p>
+
+    <button class="action-btn" onclick="listarClientes()">Carregar</button>
+    <ul id="listaClientes"></ul>
+  </div>
+
+  <!-- PEDIDOS -->
+  <div id="pedidos" class="section">
+    <h2>Pedidos</h2>
+
+    <input type="text" id="descricaoPedido" placeholder="Descrição">
+    <input type="number" id="valorPedido" placeholder="Valor">
+    <input type="number" id="clienteId" placeholder="ID do Cliente">
+
+    <button class="action-btn" onclick="cadastrarPedido()">Cadastrar</button>
+    <button class="action-btn" onclick="atualizarPedido()">Atualizar</button>
+
+    <p class="erro" id="erroPedido"></p>
+
+    <button class="action-btn" onclick="listarPedidos()">Carregar</button>
+    <ul id="listaPedidos"></ul>
+  </div>
+
+</div>
+
+<script>
+
+const API = "http://localhost:8080";
+
+function mostrarSecao(secao) {
+  document.getElementById("clientes").style.display = "none";
+  document.getElementById("pedidos").style.display = "none";
+  document.getElementById(secao).style.display = "block";
+}
+
+/* CLIENTES  */
+
+async function cadastrarCliente() {
+  const nome = document.getElementById("nomeCliente").value;
+  const email = document.getElementById("emailCliente").value;
+  const erro = document.getElementById("erroCliente");
+
+  erro.textContent = "";
+
+  try {
+    const res = await fetch(API + "/clientes", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ nome, email })
+    });
+
+    if (!res.ok) throw new Error("Erro ao cadastrar cliente");
+
+    alert("Cliente cadastrado!");
+    listarClientes();
+
+  } catch (e) {
+    erro.textContent = e.message;
+  }
+}
+
+function preencherCliente(id, nome, email) {
+  document.getElementById("nomeCliente").value = nome;
+  document.getElementById("emailCliente").value = email;
+  window.clienteEditando = id;
+}
+
+async function atualizarCliente() {
+  const id = window.clienteEditando;
+
+  if (!id) {
+    alert("Selecione um cliente");
+    return;
+  }
+
+  const nome = document.getElementById("nomeCliente").value;
+  const email = document.getElementById("emailCliente").value;
+
+  const erro = document.getElementById("erroCliente");
+  erro.textContent = "";
+
+  try {
+    const res = await fetch(API + "/clientes/" + id, {
+      method: "PUT",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ nome, email })
+    });
+
+    if (!res.ok) throw new Error("Erro ao atualizar");
+
+    alert("Cliente atualizado!");
+    window.clienteEditando = null;
+    listarClientes();
+
+  } catch (e) {
+    erro.textContent = e.message;
+  }
+}
+
+async function deletarCliente(id) {
+  if (!confirm("Deseja deletar o cliente?")) return;
+
+  try {
+    const res = await fetch(API + "/clientes/" + id, {
+      method: "DELETE"
+    });
+
+    if (!res.ok) throw new Error("Erro ao deletar");
+
+    listarClientes();
+
+  } catch (e) {
+    document.getElementById("erroCliente").textContent = e.message;
+  }
+}
+
+async function listarClientes() {
+  const lista = document.getElementById("listaClientes");
+  lista.innerHTML = "";
+
+  const res = await fetch(API + "/clientes");
+  const dados = await res.json();
+
+  dados.forEach(c => {
+    const li = document.createElement("li");
+
+    li.innerHTML = `
+      <strong>${c.id} - ${c.nome}</strong><br>
+      Email: ${c.email}
+
+      <div class="actions">
+        <button class="btn-small btn-edit" onclick="preencherCliente(${c.id}, '${c.nome}', '${c.email}')">Editar</button>
+        <button class="btn-small btn-delete" onclick="deletarCliente(${c.id})">Deletar</button>
+      </div>
+    `;
+
+    lista.appendChild(li);
+  });
+}
+
+/*  PEDIDOS  */
+
+async function cadastrarPedido() {
+  const descricao = document.getElementById("descricaoPedido").value;
+  const valorTotal = parseFloat(document.getElementById("valorPedido").value);
+  const clienteId = parseInt(document.getElementById("clienteId").value);
+
+  const erro = document.getElementById("erroPedido");
+  erro.textContent = "";
+
+  try {
+    const res = await fetch(API + "/pedidos", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ descricao, valorTotal, clienteId })
+    });
+
+    if (!res.ok) throw new Error("Erro ao cadastrar");
+
+    alert("Pedido cadastrado!");
+    listarPedidos();
+
+  } catch (e) {
+    erro.textContent = e.message;
+  }
+}
+
+function preencherPedido(id, descricao, valor) {
+  document.getElementById("descricaoPedido").value = descricao;
+  document.getElementById("valorPedido").value = valor;
+  window.pedidoEditando = id;
+}
+
+async function atualizarPedido() {
+  const id = window.pedidoEditando;
+
+  if (!id) {
+    alert("Selecione um pedido");
+    return;
+  }
+
+  const descricao = document.getElementById("descricaoPedido").value;
+  const valorTotal = parseFloat(document.getElementById("valorPedido").value);
+  const clienteId = parseInt(document.getElementById("clienteId").value);
+
+  const erro = document.getElementById("erroPedido");
+  erro.textContent = "";
+
+  try {
+    const res = await fetch(API + "/pedidos/" + id, {
+      method: "PUT",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ descricao, valorTotal, clienteId })
+    });
+
+    if (!res.ok) throw new Error("Erro ao atualizar");
+
+    alert("Pedido atualizado!");
+    window.pedidoEditando = null;
+    listarPedidos();
+
+  } catch (e) {
+    erro.textContent = e.message;
+  }
+}
+
+async function deletarPedido(id) {
+  if (!confirm("Deseja deletar o pedido?")) return;
+
+  try {
+    const res = await fetch(API + "/pedidos/" + id, {
+      method: "DELETE"
+    });
+
+    if (!res.ok) throw new Error("Erro ao deletar");
+
+    listarPedidos();
+
+  } catch (e) {
+    document.getElementById("erroPedido").textContent = e.message;
+  }
+}
+
+async function listarPedidos() {
+  const lista = document.getElementById("listaPedidos");
+  lista.innerHTML = "";
+
+  const res = await fetch(API + "/pedidos");
+  const dados = await res.json();
+
+  dados.forEach(p => {
+    const li = document.createElement("li");
+
+    li.innerHTML = `
+      <strong>${p.id} - ${p.descricao}</strong><br>
+      Valor: R$ ${p.valorTotal}
+
+      <div class="actions">
+        <button class="btn-small btn-edit" onclick="preencherPedido(${p.id}, '${p.descricao}', ${p.valorTotal})">Editar</button>
+        <button class="btn-small btn-delete" onclick="deletarPedido(${p.id})">Deletar</button>
+      </div>
+    `;
+
+    lista.appendChild(li);
+  });
+}
+mostrarSecao("clientes");
+</script>
+
+</body>
+</html>
